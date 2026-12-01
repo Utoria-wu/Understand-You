@@ -1,0 +1,10 @@
+.local/
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+DataControl.exe.config
