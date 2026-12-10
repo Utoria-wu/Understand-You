@@ -39,15 +39,15 @@ namespace DataControlDesktop {
     public Action<Day,bool> ServicePreview;
     public void SetSeries(ServiceSeries[] value){series=value;InvalidateVisual();}
     void NotifyServicePreview(){
-      if(series==null || days.Count==0 || ServicePreview==null)return;
-      int at=hover>=0 && hover<days.Count?hover:selected;
-      ServicePreview(days[at],hasOrigin && at==0);
+      if(series==null || sourceDays==null || sourceDays.Count==0 || ServicePreview==null)return;
+      if(hover>=0 && hover<days.Count)ServicePreview(days[hover],hasOrigin && hover==0);
+      else ServicePreview(sourceDays[selectedDay],false);
     }
     void DrawServiceChart(DrawingContext dc){
       double left=43,right=ActualWidth-18,top=14,bottom=ActualHeight-26;
       if(days.Count==0 || right<=left || bottom<=top)return;
       var visible=series.Where(s=>s.Visible).ToList();
-      double max=visible.SelectMany(s=>days.Select(d=>s.Read(d).GetValueOrDefault())).DefaultIfEmpty().Max();
+      double max=visible.SelectMany(s=>days.Select(s.Read)).Where(n=>n.HasValue).Select(n=>n.Value).DefaultIfEmpty().Max();
       double step=Math.Pow(10,Math.Floor(Math.Log10(Math.Max(1,max))))/2;
       double ceiling=Math.Max(2,Math.Ceiling(max/step)*step);
       Func<long,double> y=value=>bottom-(bottom-top)*value/ceiling;
@@ -66,25 +66,25 @@ namespace DataControlDesktop {
       foreach(var s in visible){
         var ink=SeriesStroke(s.Ink,left,right);
         var line=new Pen(ink,1.9){DashStyle=s.Dashes,DashCap=PenLineCap.Round,LineJoin=PenLineJoin.Round};
-        var reference=new Pen(ink,1.4){DashStyle=new DashStyle(new[]{4d,4d},s.Style*2)};
         var run=new List<Point>();
-        for(int i=0;i<days.Count;i++){
+        Point? cursorPoint=null;
+        for(int i=hasOrigin?1:0;i<days.Count;i++){
           long? n=s.Read(days[i]);if(!n.HasValue)continue;
           var p=new Point(points[i].X,y(n.Value));
-          bool linked=i>0 && (days[i].Date-days[i-1].Date).Days==1 && s.Read(days[i-1]).HasValue;
-          if(hasOrigin && i==1 && linked)dc.DrawLine(reference,new Point(points[0].X,p.Y),p);
-          if(!hasOrigin || i>0)run.Add(p);
-          bool end=i+1==days.Count || (days[i+1].Date-days[i].Date).Days!=1 || !s.Read(days[i+1]).HasValue;
-          if(!linked || end || i==cursor){
-            double radius=2.1+(3-s.Style)*.65;
-            if(i==cursor && hover>=0)dc.DrawEllipse(null,new Pen(s.Ink,1.1),p,radius+2.8,radius+2.8);
-            dc.DrawEllipse(hasOrigin && i==0?Brushes.White:s.Ink,new Pen(s.Ink,1),p,radius,radius);
-          }
-          if(end){
-            if(run.Count>1)dc.DrawGeometry(null,line,Curve(run));
-            run.Clear();
-          }
+          run.Add(p);
+          if(i==cursor)cursorPoint=p;
         }
+        if(run.Count==0)continue;
+        if(run.Count>1)dc.DrawGeometry(null,line,Curve(run));
+        bool hasReference=hasOrigin && s.Read(days[0]).HasValue;
+        if(hasReference){
+          var reference=new Pen(ink,1.4){DashStyle=new DashStyle(new[]{4d,4d},s.Style*2)};
+          var origin=new Point(points[0].X,run[0].Y);
+          dc.DrawLine(reference,origin,run[0]);
+          DrawServicePoint(dc,s,origin,true,cursor==0 && hover>=0);
+        }else if(run.Count>1 && cursorPoint!=run[0])DrawServicePoint(dc,s,run[0],false,false);
+        if(cursorPoint!=run[run.Count-1])DrawServicePoint(dc,s,run[run.Count-1],false,false);
+        if(cursorPoint.HasValue)DrawServicePoint(dc,s,cursorPoint.Value,false,hover>=0);
       }
       double lastLabel=double.NegativeInfinity,spacing=Math.Max(50,(right-left)/6);
       for(int i=0;i<days.Count;i++){
@@ -94,6 +94,11 @@ namespace DataControlDesktop {
         Text(dc,days[i].Date.ToString("MM/dd")+(origin?" · 起点":""),x-14,bottom+6,Muted,10.5,false);
         lastLabel=x+(origin?28:0);
       }
+    }
+    static void DrawServicePoint(DrawingContext dc,ServiceSeries series,Point point,bool origin,bool preview){
+      double radius=2.1+(3-series.Style)*.65;
+      if(preview)dc.DrawEllipse(null,new Pen(series.Ink,1.1),point,radius+2.8,radius+2.8);
+      dc.DrawEllipse(origin?Brushes.White:series.Ink,new Pen(series.Ink,1),point,radius,radius);
     }
   }
 }

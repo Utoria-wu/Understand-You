@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -98,8 +97,8 @@ namespace DataControlDesktop {
       Button("PickSure",()=>AddService("sure"));Button("PickSolidtime",()=>AddService("solidtime"));Button("PickSeafile",()=>AddService("seafile"));
       Button("AddSource",AddFolder);
       Button("AddSqlite",()=>ChooseDatabase("AddSqlite"));
-      Button("Week",()=>SetRange(7));Button("Month",()=>SetRange(30));Button("Prev",()=>Pick(index-1));Button("Next",()=>Pick(index+1));
-      Button("Scan",()=>Collect(source));Get<ListBox>("SourceList").SelectionChanged+=(s,e)=>{var item=Get<ListBox>("SourceList").SelectedItem as ListBoxItem;if(!loading&&item!=null){Select((Source)item.Tag);}};
+      Button("Week",()=>SetRange(7));Button("Month",()=>SetRange(30));
+      Button("Scan",CollectAll);Get<ListBox>("SourceList").SelectionChanged+=(s,e)=>{var item=Get<ListBox>("SourceList").SelectedItem as ListBoxItem;if(!loading&&item!=null){Select((Source)item.Tag);}};
       Get<ComboBox>("Tables").SelectionChanged+=(s,e)=>{if(!loading)UpdateRange(true);};
       Get<TextBox>("Filter").TextChanged+=(s,e)=>{if(!loading && source!=null && days.Count>0){if(activeDetail==DetailView.Exclusions)SetDetail(DetailView.None);ListDay(days[index]);}};
       Button("ClearFilters",()=>{
@@ -155,6 +154,7 @@ namespace DataControlDesktop {
       string oldTable=source!=null&&s!=null&&source.Id==s.Id?Get<ComboBox>("Tables").SelectedItem as string:null;
       source=s;Show("Welcome",s==null);Show("Main",s!=null);
       Show("Scan",s!=null);Text("SourceName",s==null?"数据监控":s.Name);
+      Get<TextBlock>("Status").ToolTip=null;
       Text("SourcePath",s==null?"":(s.Database?"数据库 · ":"目录 · ")+s.Name);Get<TextBlock>("SourcePath").ToolTip=s==null?null:s.Path;
       Show("RulesButton",s!=null && !s.Database);Show("Pause",s!=null);
       if(s==null){Text("Status","尚未连接数据源");return;}
@@ -446,21 +446,19 @@ namespace DataControlDesktop {
       Text("TrendHint",day==null?"待记录":day.Time.ToString("yyyy.MM.dd  HH:mm"));
       Show("RangeGroup",snapshots.Select(s=>s.Time.Date).Distinct().Skip(1).Any());
       chart.CountOnly=source.Counter!=null;
-      chart.Set(days,index,source.Counter!=null?source.Counter.Unit:transactions?"笔":source.Database && !serviceFiles?"行":"个文件",serviceFiles?"RepoFileCount":selectedTable,showOrigin);Get<Button>("Prev").IsEnabled=index>0;Get<Button>("Next").IsEnabled=index+1<days.Count;
+      chart.Set(days,index,source.Counter!=null?source.Counter.Unit:transactions?"笔":source.Database && !serviceFiles?"行":"个文件",serviceFiles?"RepoFileCount":selectedTable,showOrigin);
       Show("Excluded",day!=null && !source.Database);
       if(day!=null && !source.Database)UpdateExcludedButton(day);
       if(activeDetail==DetailView.Exclusions)DrawExclusions(day);
       Text("MetricValue",day==null||!day.Known?"—":day.Total.ToString("N0")+(source.Counter!=null?" "+source.Counter.Unit:""));
       Text("Delta","范围已扩大，请重新记录");
-      Text("DetailTitle",day==null?"记录":day.Date.ToString("M 月 d 日"));
-      Text("Weekday",day==null?"":day.Date.ToString("dddd",CultureInfo.GetCultureInfo("zh-CN")));
       Show("Delta",day!=null && day.Snapshot.Partial);
       Show("SourcePath",(source.Database && !source.Service && source.Counter==null) || day==null);
       Show("SqliteScope",source.Database && !source.Service && source.Counter==null);
       Text("LocationColumn",source.Database?"变更明细":"位置 / 明细");
       Show("ListGroup",!source.Database);Show("Inventory",!source.Database);Show("Events",!source.Database);
       Show("EmptyFiles",false);Show("ResultsTable",true);
-      if(day==null){Text("NameColumn",source.Database?"表名称":"文件名称");Text("RightColumn","");Text("ListHeading",source.Database?"变更记录":"文件清单");Get<ListBox>("Rows").ItemsSource=null;Show("Summary",false);Show("ResultsTable",false);return;}
+      if(day==null){Text("NameColumn",source.Database?"表名称":"文件名称");Text("RightColumn","");Get<ListBox>("Rows").ItemsSource=null;Show("Summary",false);Show("ResultsTable",false);return;}
       if(source.Service)UpdateServiceReadings(day,false);
       else if(!source.Database)DrawComposition(day);else if(source.Counter==null)DrawTableShare(day);
       if(activeDetail==DetailView.Folders)DrawFolders(day);
@@ -474,7 +472,6 @@ namespace DataControlDesktop {
       Show("ModifiedColumn",inventory);
       Text("LocationColumn",source.Database?"变更明细":inventory?"位置":"位置 / 明细");
       Segment("Inventory",inventory);Segment("Events",!inventory);
-      Text("ListHeading",source.Database?"变更记录":inventory?"文件清单":"文件变化");
       string filter=Get<TextBox>("Filter").Text.Trim();
       IEnumerable<DisplayRow> data;
       if(inventory){
@@ -547,12 +544,35 @@ namespace DataControlDesktop {
     void Add(string path,string kind){
       try{var s=store.Add(path,kind);RefreshSources(s.Id);Collect(s);}catch(Exception e){MessageBox.Show(Window,e.Message,"无法连接数据源",MessageBoxButton.OK,MessageBoxImage.Warning);}
     }
-    async void Collect(Source s){
-      if(s==null||busy)return;busy=true;Text("Status","正在读取  "+s.Name);
-      foreach(string id in new[]{"Scan","AddSource","AddSqlite","WelcomeFolder","WelcomeDb"})Get<Button>(id).IsEnabled=false;
-      try{await Task.Run(()=>store.Scan(s));}
-      catch(Exception error){Text("Status","采集失败");Get<TextBlock>("Status").ToolTip=error.Message;}
-      finally{busy=false;foreach(string id in new[]{"Scan","AddSource","AddSqlite","WelcomeFolder","WelcomeDb"})Get<Button>(id).IsEnabled=true;RefreshSources(source==null?s.Id:source.Id);}
+    void CollectAll(){
+      if(busy)return;
+      try{Collect(store.Sources(),true);}
+      catch(Exception error){Text("Status","无法读取数据源");Get<TextBlock>("Status").ToolTip=error.Message;}
+    }
+    void Collect(Source s){Collect(new[]{s});}
+    async void Collect(IList<Source> targets,bool all=false){
+      if(busy || targets.Count==0)return;
+      busy=true;
+      var controls=new[]{"Scan","AddSource","AddSqlite","WelcomeFolder","WelcomeDb"};
+      var failures=new List<string>();
+      Get<TextBlock>("Status").ToolTip=null;
+      foreach(string id in controls)Get<Button>(id).IsEnabled=false;
+      try{
+        for(int i=0;i<targets.Count;i++){
+          var target=targets[i];
+          Text("Status",all?String.Format("正在采集 {0}/{1}",i+1,targets.Count):"正在读取  "+target.Name);
+          try{await Task.Run(()=>store.Scan(target));}
+          catch(Exception error){failures.Add(target.Name+" · "+error.Message);}
+        }
+      }finally{
+        busy=false;
+        foreach(string id in controls)Get<Button>(id).IsEnabled=true;
+        RefreshSources(source==null?targets[0].Id:source.Id);
+      }
+      if(failures.Count>0){
+        Text("Status",all?String.Format("采集成功 {0} 项 · 失败 {1} 项",targets.Count-failures.Count,failures.Count):"采集失败");
+        Get<TextBlock>("Status").ToolTip=String.Join(Environment.NewLine,failures);
+      }else if(all)Text("Status",String.Format("已采集 {0} 个数据源",targets.Count));
     }
     void Daily(){
       if(busy)return;var due=store.Sources().FirstOrDefault(s=>!s.Paused && (String.IsNullOrEmpty(s.Attempt)||!s.Attempt.StartsWith(DateTime.Today.ToString("yyyy-MM-dd"))));

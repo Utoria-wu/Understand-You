@@ -95,7 +95,7 @@
   <Border Name="Toolbar" Padding="28,0" BorderBrush="#EDF0F4" BorderThickness="0,0,0,1">
    <DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
     <TextBlock Name="Status" Style="{StaticResource Quiet}" Margin="0,0,14,0"/>
-    <Button Name="Scan" Content="记录当前状态" ToolTip="保存当前状态，与上次记录比较" Style="{StaticResource Primary}"/>
+    <Button Name="Scan" Content="采集全部" ToolTip="采集所有已添加的数据源并保存快照" Style="{StaticResource Primary}"/>
     <Button Name="More" Content="···" FontSize="19" Padding="9,1" ToolTip="更多操作" AutomationProperties.Name="更多操作" Margin="6,0,0,0"/>
    </StackPanel><TextBlock Name="SourceName" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/></DockPanel>
   </Border>
@@ -164,20 +164,19 @@
 </Border>
    </Grid>
       </Grid>
-   <Grid Name="RecordsPanel" Grid.Row="4" Margin="0,0,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-    <DockPanel><StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><StackPanel Orientation="Horizontal" Name="DateNav" Margin="0,0,16,0" VerticalAlignment="Center">
-      <Button Name="Prev" Content="‹" Padding="7,2" ToolTip="上一日期"/>
-      <TextBlock Name="DetailTitle" Foreground="#526072"/><TextBlock Name="Weekday" Style="{StaticResource Quiet}" Margin="6,0,0,0"/>
-      <Button Name="Next" Content="›" Padding="7,2" ToolTip="下一日期"/></StackPanel>
+   <Grid Name="RecordsPanel" Grid.Row="4"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+    <DockPanel>
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
       <Border CornerRadius="7" Background="White" BorderThickness="1" BorderBrush="#E1E7ED" Margin="0,0,12,0" Padding="9,4">
-      <StackPanel Orientation="Horizontal"><Path Data="M 10,6 A 4,4 0 1 1 2,6 A 4,4 0 0 1 10,6 M 9,9 L 13,13" Stroke="#67717A" StrokeThickness="1.4" VerticalAlignment="Center" Margin="0,0,5,0"/>
-       <Grid><TextBlock Text="搜索记录" IsHitTestVisible="False" Foreground="#707780"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=Filter}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock><TextBox Name="Filter" Width="100" BorderThickness="0" Background="Transparent" AutomationProperties.Name="搜索记录"/></Grid>
-      </StackPanel></Border>
-      <Border Name="ListGroup" Style="{StaticResource Track}"><StackPanel Orientation="Horizontal"><Button Name="Inventory" Content="全部" Style="{StaticResource Segment}"/><Button Name="Events" Content="变化" Style="{StaticResource Segment}"/></StackPanel></Border></StackPanel>
-     <TextBlock Name="ListHeading" VerticalAlignment="Center" FontSize="17" FontWeight="SemiBold" />
-     </DockPanel>
-    <TextBlock Name="Summary" Grid.Row="1" Margin="0,5,0,0" Style="{StaticResource Quiet}" TextTrimming="CharacterEllipsis"/>
-    <DockPanel Name="ResultsTable" Grid.Row="2"><Border Name="RecordsHeader" HorizontalAlignment="Left" DockPanel.Dock="Top" BorderBrush="#E8EBF0" BorderThickness="0,0,0,1" Margin="0,4,0,0" Padding="10,6,8,6"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="25"/><ColumnDefinition Width="1.15*"/><ColumnDefinition Width=".85*"/><ColumnDefinition Width="76"/><ColumnDefinition Name="ModifiedWidth" Width="118"/></Grid.ColumnDefinitions><TextBlock Grid.Column="1" Name="NameColumn" Style="{StaticResource Quiet}"/><TextBlock Grid.Column="2" Name="LocationColumn" Style="{StaticResource Quiet}"/><TextBlock Name="RightColumn" Grid.Column="3" Style="{StaticResource Quiet}"/><TextBlock Name="ModifiedColumn" Grid.Column="4" Text="修改时间" Style="{StaticResource Quiet}"/></Grid></Border><ListBox Name="Rows"  ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+       <StackPanel Orientation="Horizontal"><Path Data="M 10,6 A 4,4 0 1 1 2,6 A 4,4 0 0 1 10,6 M 9,9 L 13,13" Stroke="#67717A" StrokeThickness="1.4" VerticalAlignment="Center" Margin="0,0,5,0"/>
+        <Grid><TextBlock Text="搜索记录" IsHitTestVisible="False" Foreground="#707780"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=Filter}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock><TextBox Name="Filter" Width="100" BorderThickness="0" Background="Transparent" AutomationProperties.Name="搜索记录"/></Grid>
+       </StackPanel>
+      </Border>
+      <Border Name="ListGroup" Style="{StaticResource Track}"><StackPanel Orientation="Horizontal"><Button Name="Inventory" Content="全部" Style="{StaticResource Segment}"/><Button Name="Events" Content="变化" Style="{StaticResource Segment}"/></StackPanel></Border>
+     </StackPanel>
+     <TextBlock Name="Summary" Margin="0,0,12,0" Style="{StaticResource Quiet}" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+    <DockPanel Name="ResultsTable" Grid.Row="1" Margin="0,8,0,0"><Border Name="RecordsHeader" HorizontalAlignment="Left" DockPanel.Dock="Top" BorderBrush="#E8EBF0" BorderThickness="0,0,0,1" Padding="10,6,8,6"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="25"/><ColumnDefinition Width="1.15*"/><ColumnDefinition Width=".85*"/><ColumnDefinition Width="76"/><ColumnDefinition Name="ModifiedWidth" Width="118"/></Grid.ColumnDefinitions><TextBlock Grid.Column="1" Name="NameColumn" Style="{StaticResource Quiet}"/><TextBlock Grid.Column="2" Name="LocationColumn" Style="{StaticResource Quiet}"/><TextBlock Name="RightColumn" Grid.Column="3" Style="{StaticResource Quiet}"/><TextBlock Name="ModifiedColumn" Grid.Column="4" Text="修改时间" Style="{StaticResource Quiet}"/></Grid></Border><ListBox Name="Rows"  ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
       <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border Name="Face" BorderThickness="2,0,0,0" Padding="6,0" Background="Transparent" CornerRadius="8"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="Face" Property="Background" Value="#EAF0F2"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
       <ListBox.ItemTemplate><DataTemplate><Grid Margin="2,0" MinHeight="41">
        <Grid.ColumnDefinitions><ColumnDefinition Width="25"/><ColumnDefinition Width="1.15*"/><ColumnDefinition Width=".85*"/><ColumnDefinition Width="76"/><ColumnDefinition><ColumnDefinition.Style><Style TargetType="ColumnDefinition"><Setter Property="Width" Value="118"/><Style.Triggers><DataTrigger Binding="{Binding IsChange}" Value="True"><Setter Property="Width" Value="0"/></DataTrigger></Style.Triggers></Style></ColumnDefinition.Style></ColumnDefinition></Grid.ColumnDefinitions>
@@ -192,7 +191,7 @@
        <TextBlock Grid.Column="4" Text="{Binding Modified}" VerticalAlignment="Center" Style="{StaticResource Quiet}" FontSize="11" Typography.NumeralAlignment="Tabular"/>
       </Grid></DataTemplate></ListBox.ItemTemplate>
      </ListBox></DockPanel>
-    <Border Name="EmptyFiles" Grid.Row="2" Visibility="Collapsed" VerticalAlignment="Top" Margin="0,14,0,0" Background="White" CornerRadius="0" BorderThickness="0,1,0,0" BorderBrush="#E6EBEF" Padding="0,15">
+    <Border Name="EmptyFiles" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Top" Margin="0,8,0,0" Background="White" CornerRadius="0" BorderThickness="0,1,0,0" BorderBrush="#E6EBEF" Padding="0,15">
      <StackPanel><TextBlock Name="EmptyMessage" Foreground="#556678" TextWrapping="Wrap"/><Button Name="ClearFilters" HorizontalAlignment="Left" Margin="0,8,0,0" Content="清除筛选" Foreground="#446584" BorderBrush="#DBE5EC"/></StackPanel>
     </Border>
    </Grid>
